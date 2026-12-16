@@ -26,6 +26,18 @@ pub const DEFAULT_PREVIEW_LIMIT: usize = 10 * 1024 * 1024;
 /// Request body text kept in [`RequestInfo::body_text`] for history.
 pub const REQUEST_BODY_TEXT_LIMIT: usize = 64 * 1024;
 
+/// Spill files are named `response-<uuid>.body`.
+const SPILL_PREFIX: &str = "response-";
+const SPILL_SUFFIX: &str = ".body";
+
+/// True for a file name this crate uses for spilled bodies. Lets the app
+/// delete stale ones at startup without touching anything else.
+pub fn is_spill_file(path: &std::path::Path) -> bool {
+    path.file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.starts_with(SPILL_PREFIX) && n.ends_with(SPILL_SUFFIX))
+}
+
 /// Replaces auth values in everything this crate reports.
 pub const MASK: &str = "***";
 

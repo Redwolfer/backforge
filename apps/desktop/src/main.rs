@@ -34,7 +34,7 @@ fn main() -> eframe::Result {
             // The backend wakes the UI through this context.
             let ctx = cc.egui_ctx.clone();
             let repaint: bf_app::RepaintFn = Arc::new(move || ctx.request_repaint());
-            let backend = bf_app::Backend::start(repaint)?;
+            let backend = bf_app::Backend::start(bf_app::Services::os_default()?, repaint)?;
             Ok(Box::new(DesktopApp { _backend: backend }))
         }),
     )

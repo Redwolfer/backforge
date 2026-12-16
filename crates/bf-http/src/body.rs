@@ -94,7 +94,12 @@ impl Spill {
         tokio::fs::create_dir_all(dir)
             .await
             .map_err(|e| err(dir, e))?;
-        let path = dir.join(format!("response-{}.body", bf_core::Id::new()));
+        let path = dir.join(format!(
+            "{}{}{}",
+            crate::SPILL_PREFIX,
+            bf_core::Id::new(),
+            crate::SPILL_SUFFIX
+        ));
         let mut file = tokio::fs::OpenOptions::new()
             .write(true)
             .create_new(true)

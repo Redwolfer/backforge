@@ -4,7 +4,8 @@ Last updated: 2026-12-16
 
 ## State
 
-- **Phase 1 (API client MVP) started 2026-12-16.** User confirmed ADR-002 (egui + glow), ADR-004 (storage/secrets), ADR-005 (reqwest), and the directory layout. Git repo initialized (`main`, nothing committed yet).
+- **Phase 1 (API client MVP) started 2026-12-16.** User confirmed ADR-002 (egui + glow), ADR-004 (storage/secrets), ADR-005 (reqwest), and the directory layout. Git repo `main`; first commit `e122572` (docs + M1 steps 1-4, 2026-12-16).
+- **M1 step 5 done (2026-12-16):** `bf-app`, committed after `e122572`. `Backend::start(Services, repaint)`; `Services::os_default()` opens `AppPaths` + history DB (vault unlocked later via `Command::SetVault`). `Backend::send_request(SendRequest) -> JobId`; `Backend::send(Command)` for `Cancel(job)`, `CloseTab(tab)`, `SetVault`, `LoadHistory`; `Backend::events()` is a `std::sync::mpsc::Receiver<Event>` (UI drains with `try_iter()` each frame). One command loop owns state; jobs report to it, so a job ends with exactly one of `Http(Done)`, `Http(Failed)`, `Cancelled`, `RequestFailed`, followed by `HistoryAdded` when recorded. A new send in a tab cancels the running one. Spill files are owned per tab (deleted on replace/close; stale ones deleted at startup via `bf_http::is_spill_file`). One `HttpClient` per workspace id (scratch requests share one). `SendRequest` carries owned copies of request, folders, collection, environment, globals, locals (see TECHNICAL_DEBT). 8 windowless tests (password vault in temp dir, in-memory history, blocking local server). Desktop `main` now starts the backend with `Services::os_default()` (smoke-run OK; it creates `%LOCALAPPDATA%\Backforge\data\local.sqlite`).
 - **M1 step 4 done (2026-12-16):** `bf-http` on reqwest 0.13.5 (native-tls, ADR-005 features; `reqwest`, `url` now in `[workspace.dependencies]`, `cap` as a test-only allocator). API: `HttpClient` (one per workspace: shared cookie jar, one reqwest client per redirects/TLS/auto-headers combination, `ClientConfig { system_proxy }`), `run(ResolvedRequest, SendOptions, UnboundedSender<HttpEvent>)` and `spawn(..) -> RunningRequest` (drop or `abort()` cancels; `abort_handle()` for the job registry). Events: `Sent(RequestInfo)` (method, URL with query, headers as sent incl. automatic `host`/`accept`/`accept-encoding`/`content-type`/`content-length`/`cookie`, body text capped at 64 KiB), `Head(ResponseHead)` (status, reason, version, headers, final URL, TTFB), `Progress { bytes }` (throttled), `Done(ResponseBody)` (preview capped by `SendOptions::preview_limit`, default 10 MiB; past the cap the **whole** body is written to `spill_dir`, which the caller owns and deletes; body and header sizes; total time) or `Failed { error, elapsed }`. Errors never contain URL, header values, or bodies; auth values show as `***` in reported headers and URLs. Body modes: raw (default content type when auto headers on), urlencoded, multipart (text, files with guessed MIME, per-part content type), binary file (streamed with explicit `content-length`). Relative file paths need `SendOptions::base_dir`. TECHNICAL_DEBT zeroize item paid: `ResolvedAuth` secrets are `Zeroizing`, `ResolvedRequest` implements `Zeroize` and is wiped right after the wire request is built. 26 tests (6 unit, 19 against an in-process server, 1 flat-heap test: 64 MiB body grows the heap by preview cap + ~1-1.4 MiB). Limitations in [KNOWN_ISSUES.md](KNOWN_ISSUES.md) (`accept: */*` always sent, decompressed responses lose `content-encoding`/`content-length`, form-style query encoding).
 - **M1 step 1 done (2026-12-16):** `bf-core` has the workspace file types (`Request`, `Container` for collection/folder, `Environment`, `Globals`, `WorkspaceFile`), `{{var}}` resolution with scopes, cycles, secrets, and `resolve_request` (path variables, disabled rows dropped, auth inheritance). 18 unit tests pass; `Debug` of resolved values never prints secrets. Rules recorded in DATABASE_SCHEMA.md.
 - **M1 step 3 done (2026-12-16):** `bf-store` loads a workspace folder into a tree (`Workspace::open`; broken/too-new/stray files become `LoadProblem`s instead of failing), saves requests/folders/collections/environments/globals with slug names, renames on name change, and writes atomic, stable, pretty JSON. `LocalDb` (rusqlite bundled) runs versioned migrations and stores redacted HTTP history (sensitive headers masked, secret values masked everywhere, 64 KB caps), with paging, pruning, recent workspaces, and UI state. `AppPaths` gives `%LOCALAPPDATA%\Backforge\data`. 18 tests (temp dirs, in-memory SQLite).
@@ -36,36 +37,35 @@ Last updated: 2026-12-16
 
 ## Waiting on the user
 
-- Whether to make the first git commit (nothing is committed yet).
 - **G2** (Navicat hands-on vs open-source clients) and turning on the general log: needed for Sessions A-D before Phase 2. Not a Phase 1 blocker.
 - Later: license and team sync remain undecided (CLAUDE.md, Decisions).
 
 ## Next step
 
-Milestone M1 step 5: `bf-app` per [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) (threading and messaging, request lifecycle):
-- `Command` / `Event` enums, command loop on the runtime, repaint callback after each event batch;
-- job registry `JobId -> AbortHandle` (use `RunningRequest::abort_handle()`), `Cancel` always ends the job;
-- `SendRequest`: collect secret ids, fetch them from the `bf-secrets` actor, `bf_core::resolve_request`, `HttpClient::spawn` (one `HttpClient` per open workspace, `SendOptions::new(AppPaths::tmp())` with `base_dir` = workspace folder), forward `HttpEvent`s to the UI;
-- after `Done`/`Failed`, write a redacted history row with `LocalDb::insert_http` (`RequestInfo` + `ResponseHead` + preview; pass the used secret values for masking); delete spill files when the tab closes and clean stale ones in `AppPaths::tmp()` at startup;
-- tests without a window (local test server pattern from `crates/bf-http/tests/common`).
+Milestone M1 step 6: `apps/desktop` (egui, glow) per MILESTONES.md:
+- open a workspace folder (bf-store `Workspace::open`, recent workspaces from `LocalDb`) and show the collections tree and environments in a sidebar; environment selector;
+- request tabs: method, URL, params, headers, body (all modes), auth; build `SendRequest` from the tab plus its folders/collection/environment/globals; Send/Cancel buttons wired to `Backend::send_request` / `Command::Cancel`;
+- response viewer: status, time (TTFB/total), size, headers, body pretty/raw from the preview; "body truncated" note with the spill file for large bodies;
+- history list (`Command::LoadHistory`); vault unlock dialog (keychain, master-password fallback) feeding `Command::SetVault`;
+- decide whether the open workspace moves into `bf-app` state now (TECHNICAL_DEBT) and add save commands if so;
+- RAM check against the M1 exit criteria (idle at most 100 MB, 64 MB response within the preview cap).
 
 ## Prompt for the next session
 
 ```
 Read CLAUDE.md, docs/tracking/HANDOFF.md, docs/planning/MILESTONES.md (M1),
-docs/architecture/ARCHITECTURE.md (threading, request lifecycle) and the public
-APIs of bf-http, bf-secrets (VaultHandle) and bf-store (LocalDb, AppPaths) first.
+docs/architecture/ARCHITECTURE.md, docs/research/ui-spike-egui.md and the public
+API of bf-app (Backend, Command, Event, SendRequest) first.
 
-Task: M1 step 5, crate bf-app.
-- Command/Event enums; a command loop on the tokio runtime; repaint callback.
-- Job registry JobId -> AbortHandle; Cancel always ends the job.
-- SendRequest: secret ids -> VaultHandle::get_many -> resolve_request ->
-  HttpClient::spawn (one HttpClient per workspace, spill dir AppPaths::tmp(),
-  base_dir = workspace folder) -> forward HttpEvents as app Events.
-- After Done/Failed, insert a redacted history row (LocalDb::insert_http) with
-  the used secret values for masking. Spill files: delete on tab close, clean
-  stale ones at startup.
-- Tests without a window, local test server only, mock keychain, temp dirs.
+Task: M1 step 6, the egui desktop shell (apps/desktop, view code only).
+- Open a workspace folder; sidebar with collections tree and environments;
+  environment selector; recent workspaces.
+- Request tabs (method, URL, params, headers, body modes, auth) -> SendRequest;
+  Send/Cancel. Response viewer: status, TTFB/total, size, headers, body
+  pretty/raw from the preview, truncation note with the spill file.
+- History list (LoadHistory). Vault unlock dialog -> Command::SetVault.
+- The UI never blocks: all work goes through bf-app.
+- Measure idle RAM and a 64 MB response against the M1 exit criteria.
 
 Follow CLAUDE.md "Code Conventions". Before finishing: cargo fmt --all,
 cargo clippy --workspace --all-targets -- -D warnings, cargo test --workspace.
@@ -89,4 +89,5 @@ Write all Markdown in English. Talk to me in Indonesian.
 - `cargo` is not on Git Bash's PATH in this environment; prefix `$HOME/.cargo/bin` or use PowerShell.
 - Never call `bytes()`/`text()` on HTTP responses or `collect` DB results; stream (ADR-003, ADR-005).
 - `bf-http` tests build clients with `ClientConfig { system_proxy: false }` so a system proxy never intercepts the local test server.
+- `bf-app` tests drive `Backend` through `events().recv_timeout`; the repaint callback runs right after an event is queued, so a test may see the event before the callback.
 - `crates/bf-http/tests/stream_ram.rs` installs a counting global allocator; keep it a separate test binary with one test, or other tests' allocations skew the peak.

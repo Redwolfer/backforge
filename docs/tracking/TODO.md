@@ -31,6 +31,8 @@ Ordered by priority. Milestone context: [M0](../planning/MILESTONES.md). Updated
 - [x] M1 step 2: `bf-secrets` vault, 11 tests (2026-12-16)
 - [x] M1 step 3: `bf-store` workspace files + local SQLite, 18 tests (2026-12-16)
 - [x] M1 step 4: `bf-http` reqwest execution, event stream, preview + spill, cancel, 26 tests (2026-12-16)
-- [ ] **M1 step 5:** `bf-app` commands/events, job registry, cancel (see [MILESTONES.md](../planning/MILESTONES.md))
-- [ ] M1 steps 6-7: desktop UI, paste cURL
+- [x] M1 step 5: `bf-app` command loop, job registry, send flow with vault + history, 8 tests (2026-12-16)
+- [ ] **M1 step 6:** desktop UI (see [MILESTONES.md](../planning/MILESTONES.md))
+- [ ] M1 step 7: paste cURL
+- [ ] Before M1 closes: add `tracing` (background errors are only reported as events today) and schedule history pruning (`LocalDb::prune_http`)
 - [ ] Before the Postman importer (Phase 4): get one throwaway environment + small collection exported by the user as fixtures

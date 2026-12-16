@@ -14,7 +14,9 @@ publish = false
 [workspace.dependencies]
 bf-app = { path = "crates/bf-app" }
 bf-core = { path = "crates/bf-core" }
-# Add bf-http, bf-secrets, bf-store here (path = "crates/<name>") when a crate first depends on them.
+bf-http = { path = "crates/bf-http" }
+bf-secrets = { path = "crates/bf-secrets" }
+bf-store = { path = "crates/bf-store" }
 
 eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "accesskit", "clipboard"] }
 serde = { version = "1.0.230", features = ["derive"] }

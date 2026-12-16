@@ -22,7 +22,7 @@ Started 2026-12-16. Skeleton done: Cargo workspace, empty egui window (glow), `b
 2. [x] `bf-secrets`: vault file format, keychain key, Argon2id fallback, single-thread actor with async handle, 11 mock-store tests (2026-12-16)
 3. [x] `bf-store`: open/create workspace folder, read/write item files with stable JSON, local SQLite with migrations; redacted HTTP history; 18 tests (2026-12-16)
 4. [x] `bf-http`: send resolved request (all body modes in REQ-API-02; auth none/inherit/basic/bearer/apiKey), stream response, capped preview + temp spill, TTFB/total timing, cancel; 26 tests against an in-process server, incl. a 64 MiB flat-heap test (2026-12-16)
-5. [ ] `bf-app`: commands/events, job registry, cancel
+5. [x] `bf-app`: commands/events, job registry, cancel; secrets + resolution + send + redacted history per request, spill files owned per tab; 8 windowless tests (2026-12-16)
 6. [ ] `apps/desktop`: sidebar (collections tree, environments), request tabs (method, URL, params, headers, body, auth), response viewer (status, time, size, headers, body pretty/raw), environment selector, history list
 7. [ ] Paste cURL into a new request (small parser in `bf-core` or `bf-import`)
 

@@ -43,17 +43,18 @@ Dependency rule: arrows point down only. `bf-core` depends on nothing internal. 
 ## Threading and messaging
 
 - `main` builds the tokio multi-thread runtime (small worker count, for example 2), creates `bf-app`, and runs `eframe` on the main thread.
-- UI to core: `Command` enum over `tokio::sync::mpsc::UnboundedSender`. Examples: `SendRequest { tab, request }`, `Cancel { job }`, `RunQuery { tab, connection, sql }`, `SaveItem { .. }`.
+- UI to core: `Command` enum over `tokio::sync::mpsc::UnboundedSender`. Examples: `Cancel(job)`, `CloseTab(tab)`, `SetVault(..)`, `LoadHistory { .. }`, later `RunQuery { tab, connection, sql }`, `SaveItem { .. }`. Sending a request is `Backend::send_request(SendRequest) -> JobId`, so the UI knows the job id at once (implemented in M1 step 5).
+- One command loop task owns all app state. Jobs report to that loop, not to the UI; the loop forwards their events, so a cancelled job's late events are dropped and the UI sees exactly one of done, failed, or cancelled per job. A new send in a tab cancels the tab's running job. The tab owns the spilled body of its last response; the loop deletes it when replaced or when the tab closes, and deletes stale spill files at startup.
 - Core to UI: `Event` enum over a `std::sync::mpsc` channel, plus a repaint callback (`Arc<dyn Fn() + Send + Sync>` wrapping `egui::Context::request_repaint`), so `bf-app` never depends on egui. The UI drains events at the start of each frame.
 - Every long operation is a **job** with a `JobId`. The registry maps it to an abort handle (HTTP) or to an abort handle plus a `KILL QUERY` action (DB). `Cancel` is always available and always ends the job.
 - Secrets flow only inside `bf-app` to `bf-secrets` to `bf-http`/`bf-db`. They are never sent to the UI as plain strings except where the user explicitly reveals a value.
 
 ## Request lifecycle (Phase 1)
 
-1. The UI sends `SendRequest` with the request as edited (may contain `{{vars}}` and secret references).
-2. `bf-app` collects the needed secret ids (`VariableSet::secret_ids`), fetches them from `bf-secrets`, then calls `bf_core::resolve_request` (narrowest scope wins: local, environment, folders, collection, global; auth inherited from the nearest parent).
-3. `bf-http` sends it and emits `ResponseHead` (status, headers, TTFB), `ResponseChunk` progress (bytes so far), `ResponseDone` (preview buffer or temp-file path, sizes, total time), or `ResponseError`.
-4. `bf-store` appends a **redacted** history entry.
+1. The UI calls `Backend::send_request` with the request as edited (may contain `{{vars}}` and secret references) plus its folders, collection, environment, and globals.
+2. `bf-app` collects the needed secret ids (`VariableSet::secret_ids` plus a secret in the effective auth), fetches them from `bf-secrets` (no vault and a secret needed: `RequestFailed(VaultLocked)`, nothing sent), then calls `bf_core::resolve_request` (narrowest scope wins: local, environment, folders, collection, global; auth inherited from the nearest parent) and emits `Started` with unresolved variable names.
+3. `bf-http` sends it and emits `Sent` (request as sent), `Head` (status, headers, TTFB), `Progress` (bytes so far), then `Done` (capped preview, spill file path, sizes, total time) or `Failed`.
+4. `bf-store` appends a **redacted** history entry (not for cancelled requests or ones that failed before sending); the UI gets `HistoryAdded`.
 
 ## Query lifecycle (Phase 2)
 

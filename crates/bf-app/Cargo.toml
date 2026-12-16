@@ -8,7 +8,13 @@ license.workspace = true
 publish.workspace = true
 
 [dependencies]
-tokio.workspace = true
+bf-core.workspace = true
+bf-http.workspace = true
+bf-secrets.workspace = true
+bf-store.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["rt", "macros"] }
+zeroize.workspace = true
 
 [lints]
 workspace = true
