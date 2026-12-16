@@ -1,0 +1,23 @@
+[package]
+name = "bf-http"
+description = "Backforge HTTP execution on reqwest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+bf-core.workspace = true
+reqwest.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "rt"] }
+url.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+cap.workspace = true
+tokio = { workspace = true, features = ["fs", "io-util", "rt", "macros", "net"] }
+
+[lints]
+workspace = true

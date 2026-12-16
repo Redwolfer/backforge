@@ -1,0 +1,19 @@
+# Build output
+target/
+
+# REA and spike scratch area (large, may hold proprietary material)
+research-scratch/
+
+# Secrets and local data: never commit
+*.env
+.env*
+*.bfv
+*.sqlite
+*.sqlite-journal
+.claude/settings.local.json
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

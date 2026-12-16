@@ -1,0 +1,55 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "apps/desktop"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "UNLICENSED" # License not decided yet (CLAUDE.md, Open Decisions)
+publish = false
+
+# Shared versions. A crate opts in with `name.workspace = true`.
+# Decisions: ADR-002 (egui + glow), ADR-003 (mysql_async), ADR-004 (storage/secrets), ADR-005 (reqwest).
+[workspace.dependencies]
+bf-app = { path = "crates/bf-app" }
+bf-core = { path = "crates/bf-core" }
+# Add bf-http, bf-secrets, bf-store here (path = "crates/<name>") when a crate first depends on them.
+
+eframe = { version = "0.38.1", default-features = false, features = ["glow", "default_fonts", "accesskit", "clipboard"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+uuid = { version = "1.29.3", features = ["v7", "serde"] }
+thiserror = "2.0.21"
+zeroize = "1.9.2"
+keyring-core = "1.1.0"
+windows-native-keyring-store = { version = "1.1.0", default-features = false }
+chacha20poly1305 = "0.11.0"
+argon2 = "0.6.0"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+directories = "6.0.0"
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "sync", "time"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["native-tls", "http2", "charset", "system-proxy", "stream", "gzip", "brotli", "deflate", "cookies", "multipart"] }
+# Already in the tree through reqwest; used directly for URL and form encoding.
+url = "2.5.9"
+# Test only: counting allocator for the flat-RAM streaming test (no deps).
+cap = { version = "0.1.2", features = ["stats"] }
+
+# Planned versions (from ADR-003..005 spikes). Move a line up into
+# [workspace.dependencies] when a crate starts using it; cargo warns about
+# unused workspace dependencies.
+# egui_extras = { version = "0.38.1", default-features = false }
+# mysql_async = { version = "0.37.1", default-features = false, features = ["minimal-rust", "client_ed25519", "native-tls-tls"] }
+# tracing = "0.1.45"
+# tracing-subscriber = "0.3.24"
+# anyhow = "1.0.105"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+dbg_macro = "warn"
+
+[profile.release]
+strip = true
+lto = "thin"

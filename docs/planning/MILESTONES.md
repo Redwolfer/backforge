@@ -1,0 +1,47 @@
+# Milestones
+
+## M0: Planning complete (closed 2026-12-16, except R5-R8)
+
+Exit criteria:
+
+- [x] First supported database: MySQL / MariaDB
+- [x] UI spike (egui: 100k-row virtualized grid + basic SQL editor) with RAM measured (2026-12-16); [ADR-002](../decisions/ADR-002.md) awaiting user confirmation
+- [x] User confirms Rust workspace layout (2026-12-16)
+- [x] Research R1, R3, R4, R9, R10 done, plus R12 (UI spike) and R13 (HTTP client) (2026-12-16)
+- [x] User confirms ADR-002, ADR-004, ADR-005 (2026-12-16)
+- [ ] Research R5-R8 done hands-on; REA used only for specific gaps after the EULA check. **Not a blocker for Phase 1** (they inform Phase 2, the DB module); must finish before Phase 2 starts
+- [x] Bridge design R11 written from scratch (2026-12-16)
+- [x] [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) written (draft v1, 2026-12-16)
+- [x] `CLAUDE.md` updated with build/test/run commands and final structure (2026-12-16)
+
+## M1: API client MVP (Phase 1, current)
+
+Started 2026-12-16. Skeleton done: Cargo workspace, empty egui window (glow), `bf-app` runtime. Order follows dependencies.
+
+1. [x] `bf-core`: request, collection, folder, environment, workspace types (serde, matching [DATABASE_SCHEMA.md](../architecture/DATABASE_SCHEMA.md)); variable resolution and request resolution with auth inheritance; 18 unit tests (2026-12-16)
+2. [x] `bf-secrets`: vault file format, keychain key, Argon2id fallback, single-thread actor with async handle, 11 mock-store tests (2026-12-16)
+3. [x] `bf-store`: open/create workspace folder, read/write item files with stable JSON, local SQLite with migrations; redacted HTTP history; 18 tests (2026-12-16)
+4. [x] `bf-http`: send resolved request (all body modes in REQ-API-02; auth none/inherit/basic/bearer/apiKey), stream response, capped preview + temp spill, TTFB/total timing, cancel; 26 tests against an in-process server, incl. a 64 MiB flat-heap test (2026-12-16)
+5. [ ] `bf-app`: commands/events, job registry, cancel
+6. [ ] `apps/desktop`: sidebar (collections tree, environments), request tabs (method, URL, params, headers, body, auth), response viewer (status, time, size, headers, body pretty/raw), environment selector, history list
+7. [ ] Paste cURL into a new request (small parser in `bf-core` or `bf-import`)
+
+Exit criteria:
+
+- [ ] REQ-API-01, -02, -03, -05, -06, -07, -08 work end to end against a local test server
+- [ ] Secrets never appear in workspace files, history, or logs (test)
+- [ ] Idle RAM at most 100 MB working set; a 64 MB response does not raise RAM by more than the preview cap
+- [ ] Every request can be cancelled; UI never freezes
+- [ ] `cargo fmt`, clippy `-D warnings`, `cargo test --workspace` clean
+
+## M2: DB client MVP (Phase 2)
+
+_To be detailed when M1 closes._
+
+## M3: Integration (Phase 3)
+
+_To be detailed when M2 closes._
+
+## M4: Advanced (Phase 4)
+
+_To be detailed when M3 closes._

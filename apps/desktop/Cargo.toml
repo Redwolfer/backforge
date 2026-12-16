@@ -1,0 +1,19 @@
+[package]
+name = "backforge-desktop"
+description = "Backforge desktop shell (egui, glow renderer)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "backforge"
+path = "src/main.rs"
+
+[dependencies]
+bf-app.workspace = true
+eframe.workspace = true
+
+[lints]
+workspace = true

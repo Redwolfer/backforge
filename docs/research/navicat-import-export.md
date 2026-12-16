@@ -1,0 +1,27 @@
+# Navicat Import/Export
+
+> Status: planned (waiting on gates G1/G2 in [navicat-investigation-plan.md](navicat-investigation-plan.md)). Research matrix row R8 in [README.md](README.md).
+
+## Question
+
+Formats in Lite, export query pattern and file structure, CSV import mapping and INSERT shape, import error handling, SQL dump structure, encoding/NULL/date handling. Sub-questions R8.1-R8.6 are listed in [navicat-investigation-plan.md](navicat-investigation-plan.md#questions).
+
+## Method
+
+Planned: hands-on plus MariaDB general-log capture against the local `bf_lab` database; public docs for terminology. No REA on the Navicat binaries (EULA 3(b), see [navicat-eula-review.md](navicat-eula-review.md)). Fallback if Navicat use is dropped: the same scenarios with open-source clients.
+
+## Answer
+
+_TBD_
+
+## Confidence
+
+_TBD_
+
+## Implications for Backforge
+
+_TBD_
+
+## Sources
+
+_TBD_
