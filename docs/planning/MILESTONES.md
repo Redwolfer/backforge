@@ -14,7 +14,7 @@ Exit criteria:
 - [x] [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) written (draft v1, 2026-12-16)
 - [x] `CLAUDE.md` updated with build/test/run commands and final structure (2026-12-16)
 
-## M1: API client MVP (Phase 1, current)
+## M1: API client MVP (Phase 1, done 2026-12-17)
 
 Started 2026-12-16. Skeleton done: Cargo workspace, empty egui window (glow), `bf-app` runtime. Order follows dependencies.
 
@@ -23,16 +23,16 @@ Started 2026-12-16. Skeleton done: Cargo workspace, empty egui window (glow), `b
 3. [x] `bf-store`: open/create workspace folder, read/write item files with stable JSON, local SQLite with migrations; redacted HTTP history; 18 tests (2026-12-16)
 4. [x] `bf-http`: send resolved request (all body modes in REQ-API-02; auth none/inherit/basic/bearer/apiKey), stream response, capped preview + temp spill, TTFB/total timing, cancel; 26 tests against an in-process server, incl. a 64 MiB flat-heap test (2026-12-16)
 5. [x] `bf-app`: commands/events, job registry, cancel; secrets + resolution + send + redacted history per request, spill files owned per tab; 8 windowless tests (2026-12-16)
-6. [ ] `apps/desktop`: sidebar (collections tree, environments), request tabs (method, URL, params, headers, body, auth), response viewer (status, time, size, headers, body pretty/raw), environment selector, history list
-7. [ ] Paste cURL into a new request (small parser in `bf-core` or `bf-import`)
+6. [x] `apps/desktop`: sidebar (collections tree, environments), request tabs (method, URL, params, headers, body, auth), response viewer (status, time, size, headers, body pretty/raw), environment selector, history list; plus workspace open/create, environment and collection editors, vault setup/unlock and "Store in vault"; checked by hand against a local server (2026-12-16)
+7. [x] Paste cURL into a new request: parser in `bf-core::curl` (bash, Windows cmd, PowerShell continuations; 10 tests), "Paste cURL" dialog and auto-import when a URL field starts with `curl `; imported credentials go to the vault (2026-12-17)
 
 Exit criteria:
 
-- [ ] REQ-API-01, -02, -03, -05, -06, -07, -08 work end to end against a local test server
-- [ ] Secrets never appear in workspace files, history, or logs (test)
-- [ ] Idle RAM at most 100 MB working set; a 64 MB response does not raise RAM by more than the preview cap
-- [ ] Every request can be cancelled; UI never freezes
-- [ ] `cargo fmt`, clippy `-D warnings`, `cargo test --workspace` clean
+- [x] REQ-API-01, -02, -03, -05, -06, -07, -08 work end to end against a local test server: by hand in the release build against a local echo server, raw JSON, urlencoded, multipart with a workspace-relative file, binary file, basic (from `-u`), bearer, API key in query; the echo confirmed method, headers, and bodies (2026-12-17)
+- [x] Secrets never appear in workspace files, history, or logs (test): `bf-app` history and `Debug` tests; by hand, a bearer token stored from the UI is only a `{"secret": id}` reference on disk and absent from history (2026-12-16). `tracing` log file checked: request metadata only, no URLs or values (2026-12-17)
+- [x] Idle RAM at most 100 MB working set; a 64 MB response does not raise RAM by more than the preview cap: release build idle 71-73 MB; with a workspace and the vault open ~90 MB; a 64 MB response +10 MB, back after closing the tab (2026-12-16)
+- [x] Every request can be cancelled; UI never freezes: Cancel button and tab close go through `bf-app` (tests); all I/O runs on the backend
+- [x] `cargo fmt`, clippy `-D warnings`, `cargo test --workspace` clean (88 tests, 2026-12-16)
 
 ## M2: DB client MVP (Phase 2)
 

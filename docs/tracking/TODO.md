@@ -1,6 +1,6 @@
 # TODO
 
-Ordered by priority. Milestone context: [M0](../planning/MILESTONES.md). Updated 2026-12-16.
+Ordered by priority. Milestone context: [M0](../planning/MILESTONES.md). Updated 2026-12-17.
 
 - [x] Navicat EULA gate: [navicat-eula-review.md](../research/navicat-eula-review.md) (2026-12-16)
 - [x] Navicat investigation plan R5-R8: [navicat-investigation-plan.md](../research/navicat-investigation-plan.md) (2026-12-16)
@@ -32,7 +32,8 @@ Ordered by priority. Milestone context: [M0](../planning/MILESTONES.md). Updated
 - [x] M1 step 3: `bf-store` workspace files + local SQLite, 18 tests (2026-12-16)
 - [x] M1 step 4: `bf-http` reqwest execution, event stream, preview + spill, cancel, 26 tests (2026-12-16)
 - [x] M1 step 5: `bf-app` command loop, job registry, send flow with vault + history, 8 tests (2026-12-16)
-- [ ] **M1 step 6:** desktop UI (see [MILESTONES.md](../planning/MILESTONES.md))
-- [ ] M1 step 7: paste cURL
-- [ ] Before M1 closes: add `tracing` (background errors are only reported as events today) and schedule history pruning (`LocalDb::prune_http`)
+- [x] M1 step 6: egui desktop shell, workspace/vault commands in `bf-app`, manual check incl. RAM (2026-12-16)
+- [x] M1 step 7: paste cURL; body modes and auth clicked through in the app; `tracing` log file; history pruning at startup (2026-12-17)
+- [x] Commit M1 steps 6-7 (2026-12-17)
+- [ ] Before Phase 2: gate G2 and Navicat sessions A-D (R5-R8), then detail M2
 - [ ] Before the Postman importer (Phase 4): get one throwaway environment + small collection exported by the user as fixtures

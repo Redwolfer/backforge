@@ -4,7 +4,7 @@ A single application combining two tools: an **API client** (like Postman) and a
 
 > Documentation lives in `docs/`. Start with `docs/tracking/HANDOFF.md` (current state) and `docs/README.md` (index). Stack: `docs/architecture/TECH_STACK.md`. Feature investigation matrix and REA workflow: `docs/research/README.md`.
 >
-> Status: **Phase 1 (API client MVP) started 2026-12-16.** Stack decided (ADR-001..005). Cargo workspace skeleton exists; see "Build, Test, Run" and `docs/architecture/ARCHITECTURE.md`. Phase 1 scope and exit criteria: `docs/planning/MILESTONES.md` (M1).
+> Status: **Phase 1 (API client MVP) done 2026-12-17** (M1 exit criteria met). Stack decided (ADR-001..005); see "Build, Test, Run" and `docs/architecture/ARCHITECTURE.md`. Next: Phase 2 prerequisites (gate G2, Navicat sessions R5-R8), then M2 in `docs/planning/MILESTONES.md`.
 
 ## Vision
 
@@ -70,6 +70,8 @@ Windows, Rust toolchain pinned in `rust-toolchain.toml` (1.100, MSVC). In Git Ba
 ```
 cargo build --workspace                       # debug build
 cargo run -p backforge-desktop                # run the app (binary: backforge)
+# BACKFORGE_DATA_DIR=<dir> runs it with separate app data and no OS keychain
+# (master-password vault): use it for manual tests, never the real profile.
 cargo test --workspace                        # all tests
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all                               # format (check: cargo fmt --all -- --check)

@@ -8,16 +8,26 @@
 mod command;
 mod job;
 mod state;
+mod store;
+mod vault;
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use bf_http::ClientConfig;
-use bf_secrets::VaultHandle;
+use bf_secrets::{KdfParams, KeychainKey, VaultHandle};
 use bf_store::{AppPaths, LocalDb};
 use tokio::sync::mpsc;
 
-pub use command::{Command, Event, JobId, SendRequest, TabId, WorkspaceRef};
+// Types that appear in events, so the UI needs only this crate and bf-core.
+pub use bf_http::{HttpEvent, RequestInfo, ResponseBody, ResponseHead};
+pub use bf_secrets::{KeySource, SecretKind};
+pub use bf_store::{
+    ContainerNode, EnvironmentFile, HttpHistoryRow, LoadProblem, Node, RequestNode, Workspace,
+};
+pub use command::{
+    Command, ContainerRef, Event, JobId, SaveItem, SendRequest, TabId, VaultStatus, WorkspaceRef,
+};
 
 /// Wakes the UI when new events are ready.
 pub type RepaintFn = Arc<dyn Fn() + Send + Sync>;
@@ -49,6 +59,10 @@ pub struct Services {
     pub http: ClientConfig,
     /// In-memory response preview cap.
     pub preview_limit: usize,
+    /// Holds the vault key (ADR-004). `None`: master password only.
+    pub keychain: Option<KeychainKey>,
+    /// Argon2id cost for a new master-password vault.
+    pub kdf: KdfParams,
 }
 
 impl Services {
@@ -59,7 +73,20 @@ impl Services {
             vault: None,
             http: ClientConfig::default(),
             preview_limit: bf_http::DEFAULT_PREVIEW_LIMIT,
+            keychain: None,
+            kdf: KdfParams::default(),
         }
+    }
+
+    /// App data in `root` instead of the OS location, without the OS
+    /// keychain (the vault uses a master password). For portable installs
+    /// and manual testing that must not touch the real profile.
+    pub fn at(root: &std::path::Path) -> Result<Self, Error> {
+        let paths = AppPaths::at(root);
+        let history = LocalDb::open(&paths.local_db())?;
+        let mut services = Self::new(paths);
+        services.history = Some(history);
+        Ok(services)
     }
 
     /// The real app data directory (`%LOCALAPPDATA%\Backforge\data` on
@@ -69,7 +96,17 @@ impl Services {
         let history = LocalDb::open(&paths.local_db())?;
         let mut services = Self::new(paths);
         services.history = Some(history);
+        // No keychain (non-Windows, or the OS store failed): the vault
+        // falls back to a master password.
+        services.keychain = KeychainKey::os_default().ok();
         Ok(services)
+    }
+}
+
+impl Services {
+    /// Folder for log files (`AppPaths::logs()`).
+    pub fn log_dir(&self) -> std::path::PathBuf {
+        self.paths.logs()
     }
 }
 
@@ -98,7 +135,7 @@ impl Backend {
             tx: event_tx,
             repaint: repaint.clone(),
         };
-        let state = state::State::new(sink, tx.clone(), services);
+        let state = state::State::new(sink, tx.clone(), services)?;
         runtime.spawn(state::run(state, rx));
         Ok(Self {
             runtime,

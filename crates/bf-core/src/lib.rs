@@ -4,6 +4,7 @@
 //! No I/O and no async here. See `docs/architecture/ARCHITECTURE.md` and
 //! `docs/architecture/DATABASE_SCHEMA.md`.
 
+pub mod curl;
 pub mod id;
 pub mod request;
 pub mod resolve;
@@ -16,6 +17,7 @@ mod tests;
 /// Current version of every workspace file format.
 pub const FORMAT_VERSION: u32 = 1;
 
+pub use curl::{CurlError, CurlImport, parse_curl};
 pub use id::{Id, SecretId};
 pub use request::{
     ApiKeyLocation, Auth, Body, FormPart, FormRow, KeyValue, RawLanguage, Request, SecretValue,

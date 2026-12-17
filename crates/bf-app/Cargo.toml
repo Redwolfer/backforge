@@ -13,6 +13,7 @@ bf-http.workspace = true
 bf-secrets.workspace = true
 bf-store.workspace = true
 thiserror.workspace = true
+tracing.workspace = true
 tokio = { workspace = true, features = ["rt", "macros"] }
 zeroize.workspace = true
 

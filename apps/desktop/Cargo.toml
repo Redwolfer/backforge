@@ -13,7 +13,12 @@ path = "src/main.rs"
 
 [dependencies]
 bf-app.workspace = true
+bf-core.workspace = true
 eframe.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+zeroize.workspace = true
 
 [lints]
 workspace = true

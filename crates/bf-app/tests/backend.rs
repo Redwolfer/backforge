@@ -396,3 +396,159 @@ fn events_wake_the_ui() {
     }
     assert!(woken.load(Ordering::SeqCst) >= 1);
 }
+
+fn loaded(b: &bf_app::Backend) -> Box<bf_store::Workspace> {
+    match next_event(b) {
+        Event::WorkspaceLoaded { workspace } => workspace,
+        e => panic!("expected WorkspaceLoaded, got {e:?}"),
+    }
+}
+
+#[test]
+fn workspace_create_save_reload_and_recent() {
+    let dir = TempDir::new("ws");
+    let b = backend(services(&dir));
+    let root = dir.0.join("my-ws");
+    b.send(Command::CreateWorkspace {
+        root: root.clone(),
+        name: "My WS".into(),
+    });
+    let ws = loaded(&b);
+    assert_eq!(ws.file.name, "My WS");
+
+    b.send(Command::Save(Box::new(bf_app::SaveItem::NewCollection {
+        name: "Shop API".into(),
+    })));
+    let ws = loaded(&b);
+    let col = &ws.collections[0];
+    assert_eq!(col.meta.name, "Shop API");
+
+    let req = request("http://localhost/x");
+    let id = req.id;
+    b.send(Command::Save(Box::new(bf_app::SaveItem::NewRequest {
+        parent: bf_app::ContainerRef {
+            dir: col.dir.clone(),
+            is_collection: true,
+            meta: col.meta.clone(),
+        },
+        request: req,
+    })));
+    let ws = loaded(&b);
+    let col = &ws.collections[0];
+    assert_eq!(col.meta.order, vec![id]);
+    let bf_store::Node::Request(node) = &col.children[0] else {
+        panic!("expected a request")
+    };
+
+    // Rename: the file follows the name.
+    let mut renamed = node.request.clone();
+    renamed.name = "List orders".into();
+    b.send(Command::Save(Box::new(bf_app::SaveItem::Request {
+        parent_dir: col.dir.clone(),
+        request: renamed,
+        current_path: Some(node.path.clone()),
+    })));
+    let ws = loaded(&b);
+    let bf_store::Node::Request(node2) = &ws.collections[0].children[0] else {
+        panic!("expected a request")
+    };
+    assert_eq!(node2.request.name, "List orders");
+    assert!(node2.path.ends_with("list-orders.request.json"));
+    assert!(!node.path.exists());
+
+    b.send(Command::LoadRecentWorkspaces);
+    match next_event(&b) {
+        Event::RecentWorkspaces { items } => {
+            assert_eq!(items[0].1, "My WS");
+        }
+        e => panic!("expected RecentWorkspaces, got {e:?}"),
+    }
+
+    // Opening a folder without a workspace file fails cleanly.
+    b.send(Command::OpenWorkspace(dir.0.join("nothing-here")));
+    assert!(matches!(next_event(&b), Event::WorkspaceError { .. }));
+}
+
+#[test]
+fn vault_is_created_with_a_password_and_stores_secrets_used_by_sends() {
+    let server = Server::start();
+    let dir = TempDir::new("vault");
+    let mut svc = services(&dir);
+    svc.kdf = FAST_KDF;
+    let b = backend(svc);
+
+    // Startup unlock never creates a vault.
+    b.send(Command::UnlockVault {
+        password: None,
+        create: false,
+    });
+    assert!(matches!(
+        next_event(&b),
+        Event::Vault(bf_app::VaultStatus::NotCreated)
+    ));
+    // No keychain in tests: a new vault needs a password.
+    b.send(Command::UnlockVault {
+        password: None,
+        create: true,
+    });
+    assert!(matches!(
+        next_event(&b),
+        Event::Vault(bf_app::VaultStatus::NeedsPassword { creating: true })
+    ));
+    b.send(Command::UnlockVault {
+        password: Some(zeroize::Zeroizing::new("master".into())),
+        create: true,
+    });
+    assert!(matches!(
+        next_event(&b),
+        Event::Vault(bf_app::VaultStatus::Unlocked {
+            source: bf_secrets::KeySource::Password
+        })
+    ));
+    assert!(dir.0.join("vault.bfv").exists());
+
+    b.send(Command::PutSecret {
+        tag: 42,
+        existing: None,
+        kind: SecretKind::Token,
+        label: "token".into(),
+        value: zeroize::Zeroizing::new("tok-from-ui".into()),
+    });
+    let id = match next_event(&b) {
+        Event::SecretStored { tag: 42, id } => id,
+        e => panic!("expected SecretStored, got {e:?}"),
+    };
+
+    let mut req = request(&format!("{}/echo", server.base()));
+    req.auth = Auth::Bearer {
+        token: SecretValue::Ref { secret: id },
+    };
+    let events = send_and_wait(&b, SendRequest::scratch(TabId(1), req), true);
+    let echoed = String::from_utf8(done_body(&events).preview.clone()).unwrap();
+    assert!(
+        echoed.contains("authorization: Bearer tok-from-ui"),
+        "{echoed}"
+    );
+
+    // A second backend opens the existing password vault.
+    drop(b);
+    let mut svc = services(&dir);
+    svc.kdf = FAST_KDF;
+    let b = backend(svc);
+    b.send(Command::UnlockVault {
+        password: None,
+        create: false,
+    });
+    assert!(matches!(
+        next_event(&b),
+        Event::Vault(bf_app::VaultStatus::NeedsPassword { creating: false })
+    ));
+    b.send(Command::UnlockVault {
+        password: Some(zeroize::Zeroizing::new("wrong".into())),
+        create: false,
+    });
+    assert!(matches!(
+        next_event(&b),
+        Event::Vault(bf_app::VaultStatus::Failed { .. })
+    ));
+}
