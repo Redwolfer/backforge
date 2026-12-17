@@ -456,6 +456,7 @@ version = "0.1.0"
 dependencies = [
  "bf-core",
  "bf-http",
+ "bf-import",
  "bf-secrets",
  "bf-store",
  "thiserror 2.0.21",
@@ -486,6 +487,15 @@ dependencies = [
  "tokio",
  "url",
  "zeroize",
+]
+
+[[package]]
+name = "bf-import"
+version = "0.1.0"
+dependencies = [
+ "bf-core",
+ "serde_json",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

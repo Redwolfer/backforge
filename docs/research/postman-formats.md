@@ -35,7 +35,7 @@ High for the collection format (schema). Low to medium for the environment layou
 2. **Export v2.1.** Round-trip goal: folder tree, requests, auth inheritance, variables, descriptions, and examples come back equal. Scripts are carried as opaque text until scripting exists (Phase 4). The UI warns that they are not run.
 3. **Secrets on export:** environment values that are Backforge secrets are exported empty, or with `type: secret` and an empty value, unless the user explicitly chooses to include them, with a warning (ADR-004).
 4. **Environment import:** accept the layout above leniently (missing `type` means a plain value). Values marked secret go into the vault, not into workspace files.
-5. **Verification task:** before writing the importer, ask the user to export one throwaway environment and one small collection from Postman. Use them as fixtures in `tests/fixtures/` after removing anything sensitive.
+5. **Verification task:** ask the user to export one throwaway environment and one small collection from Postman and use them as fixtures in `tests/fixtures/` after removing anything sensitive. **Status (2026-12-17):** the importer was built first from the schema with hand-written fixtures (`crates/bf-import/src/tests.rs`); the real-export check is still open (TODO.md).
 
 ## Sources
 

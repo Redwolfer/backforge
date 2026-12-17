@@ -106,6 +106,11 @@ pub enum Command {
     LoadRecentWorkspaces,
     /// Changes the open workspace on disk, then reloads it.
     Save(Box<SaveItem>),
+    /// Imports a Postman collection, environment, or globals export into
+    /// the open workspace. Credentials go to the vault (which must be
+    /// unlocked if the file has any); answers `Imported` or
+    /// `WorkspaceError`, then `WorkspaceLoaded`.
+    ImportPostman(PathBuf),
     /// Opens the vault; with `create`, makes it when missing (see
     /// `VaultStatus`). `password` is needed only for a master-password
     /// vault, or to create one when no keychain is available.
@@ -138,6 +143,7 @@ impl fmt::Debug for Command {
             Self::CreateWorkspace { root, .. } => write!(f, "CreateWorkspace({root:?})"),
             Self::LoadRecentWorkspaces => f.write_str("LoadRecentWorkspaces"),
             Self::Save(item) => write!(f, "Save({})", item.kind()),
+            Self::ImportPostman(p) => write!(f, "ImportPostman({p:?})"),
             Self::UnlockVault { .. } => f.write_str("UnlockVault"),
             Self::PutSecret { tag, .. } => write!(f, "PutSecret({tag})"),
         }
@@ -282,6 +288,11 @@ pub enum Event {
         items: Vec<(String, String)>,
     },
     Vault(VaultStatus),
+    /// An import was written; `notes` lists what was dropped or changed.
+    Imported {
+        summary: String,
+        notes: Vec<String>,
+    },
     SecretStored {
         tag: u64,
         id: SecretId,

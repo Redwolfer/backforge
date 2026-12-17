@@ -36,7 +36,7 @@ One native desktop process. An egui window on the main thread; all network, data
 | `apps/desktop` | egui shell only: widgets, layout, keyboard shortcuts. Holds view state, not business logic | bf-app, bf-core, eframe (glow) | 1 |
 | `bf-db` | Connection profiles, `mysql_async` pools, streaming queries into page caches, cancel via `KILL QUERY`, schema introspection, destructive-statement detection (`sqlparser`) | bf-core, mysql_async, sqlparser | 2 |
 | `bf-bridge` | DB checks, assertions, run order (see [bridge-design.md](../research/bridge-design.md)) | bf-core, bf-http, bf-db | 3 |
-| `bf-import` | Postman v2.0/v2.1, OpenAPI, HAR, cURL import/export | bf-core | 4 (cURL paste: 1) |
+| `bf-import` | Postman v2.0/v2.1, OpenAPI, HAR import/export. No I/O; `bf-app` reads files, vaults credentials, and writes through `bf-store` | bf-core, serde_json | Postman import: done 2026-12-17; rest: 4. (cURL paste lives in `bf-core::curl`) |
 
 Dependency rule: arrows point down only. `bf-core` depends on nothing internal. No core crate depends on egui. `bf-http` and `bf-db` never depend on each other.
 

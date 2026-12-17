@@ -552,3 +552,134 @@ fn vault_is_created_with_a_password_and_stores_secrets_used_by_sends() {
         Event::Vault(bf_app::VaultStatus::Failed { .. })
     ));
 }
+
+const POSTMAN: &str = r#"{
+  "info": {"name": "Imported Shop", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "auth": {"type": "bearer", "bearer": [{"key": "token", "value": "pm-s3cret-token"}]},
+  "item": [
+    {"name": "Orders", "item": [
+      {"name": "List", "request": {"method": "GET", "url": "{{baseUrl}}/orders"}},
+      {"name": "Orders", "item": [{"name": "Deep", "request": "http://h/deep"}]}
+    ]},
+    {"name": "Health", "request": {"method": "GET", "auth": {"type": "noauth"}, "url": "http://h/health"}}
+  ]
+}"#;
+
+const POSTMAN_ENV: &str = r#"{"name": "Staging", "values": [
+  {"key": "baseUrl", "value": "https://staging.test", "type": "default", "enabled": true},
+  {"key": "apiKey", "value": "pm-env-s3cret", "type": "secret", "enabled": true}
+], "_postman_variable_scope": "environment"}"#;
+
+fn files_contain(dir: &std::path::Path, needle: &str) -> bool {
+    std::fs::read_dir(dir).unwrap().flatten().any(|e| {
+        let p = e.path();
+        if p.is_dir() {
+            files_contain(&p, needle)
+        } else {
+            std::fs::read(&p).is_ok_and(|b| String::from_utf8_lossy(&b).contains(needle))
+        }
+    })
+}
+
+#[test]
+fn postman_import_vaults_credentials_and_writes_the_tree() {
+    let dir = TempDir::new("import");
+    let col = dir.0.join("shop.postman_collection.json");
+    let env = dir.0.join("staging.postman_environment.json");
+    std::fs::write(&col, POSTMAN).unwrap();
+    std::fs::write(&env, POSTMAN_ENV).unwrap();
+    let mut svc = services(&dir);
+    svc.kdf = FAST_KDF;
+    let b = backend(svc);
+
+    // No workspace yet: refused before touching anything.
+    b.send(Command::ImportPostman(col.clone()));
+    assert!(
+        matches!(next_event(&b), Event::WorkspaceError { message } if message.contains("Open a workspace"))
+    );
+
+    let root = dir.0.join("ws");
+    b.send(Command::CreateWorkspace {
+        root: root.clone(),
+        name: "WS".into(),
+    });
+    loaded(&b);
+
+    // Credentials but no vault: refused, nothing written.
+    b.send(Command::ImportPostman(col.clone()));
+    assert!(
+        matches!(next_event(&b), Event::WorkspaceError { message } if message.contains("vault"))
+    );
+    assert!(loaded(&b).collections.is_empty());
+
+    b.send(Command::UnlockVault {
+        password: Some(zeroize::Zeroizing::new("master".into())),
+        create: true,
+    });
+    assert!(matches!(
+        next_event(&b),
+        Event::Vault(bf_app::VaultStatus::Unlocked { .. })
+    ));
+
+    b.send(Command::ImportPostman(col));
+    match next_event(&b) {
+        Event::Imported { summary, .. } => assert!(summary.contains("3 requests"), "{summary}"),
+        e => panic!("expected Imported, got {e:?}"),
+    }
+    let ws = loaded(&b);
+    let c = &ws.collections[0];
+    assert_eq!(c.meta.name, "Imported Shop");
+    assert!(matches!(
+        &c.meta.auth,
+        Auth::Bearer {
+            token: SecretValue::Ref { .. }
+        }
+    ));
+    // Two folders named "Orders" (one nested) both survive.
+    let bf_store::Node::Folder(orders) = &c.children[0] else {
+        panic!("expected a folder first")
+    };
+    assert_eq!(orders.children.len(), 2);
+    assert_eq!(c.meta.order.len(), 2);
+
+    b.send(Command::ImportPostman(env));
+    assert!(matches!(next_event(&b), Event::Imported { .. }));
+    let ws = loaded(&b);
+    let e = &ws.environments[0].environment;
+    assert_eq!(e.name, "Staging");
+    assert!(matches!(
+        e.variables[1].value,
+        bf_core::VarValue::Secret { .. }
+    ));
+
+    assert!(!files_contain(&root, "pm-s3cret-token"));
+    assert!(!files_contain(&root, "pm-env-s3cret"));
+
+    // The vaulted token is what goes out on the wire.
+    let server = Server::start();
+    let found = |ws: &bf_store::Workspace| {
+        let bf_store::Node::Request(r) = &ws.collections[0].children[1] else {
+            panic!("expected Health second")
+        };
+        r.request.clone()
+    };
+    let mut health = found(&ws);
+    health.url = format!("{}/echo", server.base());
+    health.auth = Auth::Inherit;
+    let send = SendRequest {
+        tab: TabId(1),
+        workspace: None,
+        request: health,
+        folders: Vec::new(),
+        collection: Some(ws.collections[0].meta.clone()),
+        environment: None,
+        globals: Vec::new(),
+        local: Vec::new(),
+    };
+    let events = send_and_wait(&b, send, true);
+    let echoed = String::from_utf8(done_body(&events).preview.clone()).unwrap();
+    assert!(
+        echoed.contains("authorization: Bearer pm-s3cret-token"),
+        "{echoed}"
+    );
+}

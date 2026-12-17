@@ -81,6 +81,9 @@ enum Dialog {
         text: String,
         error: Option<String>,
     },
+    ImportPostman {
+        path: String,
+    },
     SaveAs {
         tab: TabId,
         /// Index into `containers()`.
@@ -269,6 +272,13 @@ impl DesktopApp {
                 self.recent = items;
             }
             Event::Vault(status) => self.vault_status(status),
+            Event::Imported { summary, notes } => {
+                if notes.is_empty() {
+                    self.info(summary);
+                } else {
+                    self.info(format!("{summary}. Notes: {}", notes.join("; ")));
+                }
+            }
             Event::SecretStored { tag, id } => self.secret_stored(tag, id),
             Event::SecretFailed { tag, message } => {
                 self.secret_targets.remove(&tag);
@@ -721,6 +731,12 @@ impl DesktopApp {
                 .as_ref()
                 .map_or("No workspace".to_owned(), |w| w.file.name.clone());
             ui.menu_button(RichText::new(ws_label).strong(), |ui| {
+                if self.ws.is_some() && ui.button("Import from Postman…").clicked() {
+                    self.dialog = Some(Dialog::ImportPostman {
+                        path: String::new(),
+                    });
+                    ui.close();
+                }
                 if ui.button("Open or create workspace…").clicked() {
                     self.dialog = Some(Dialog::Workspace {
                         path: String::new(),
@@ -1065,6 +1081,35 @@ impl DesktopApp {
                             let text = std::mem::take(text);
                             after = Some(Box::new(move |s| {
                                 s.run_import(text);
+                            }));
+                            close = true;
+                        }
+                        if ui.button("Cancel").clicked() {
+                            close = true;
+                        }
+                    });
+                }
+                Dialog::ImportPostman { path } => {
+                    ui.heading("Import from Postman");
+                    ui.label("Collection (v2.0 or v2.1), environment, or globals export file");
+                    ui.add(
+                        TextEdit::singleline(path)
+                            .desired_width(f32::INFINITY)
+                            .hint_text(r"C:\Users\me\Downloads\shop.postman_collection.json"),
+                    );
+                    ui.weak(
+                        "Credentials in the file are moved into the vault, so unlock it first. \
+                         Scripts are kept but not run.",
+                    );
+                    ui.horizontal(|ui| {
+                        let p = path.trim().trim_matches('"').to_owned();
+                        if ui
+                            .add_enabled(!p.is_empty(), egui::Button::new("Import"))
+                            .clicked()
+                        {
+                            after = Some(Box::new(move |s| {
+                                s.backend.send(Command::ImportPostman(p.into()));
+                                s.info("Importing…");
                             }));
                             close = true;
                         }

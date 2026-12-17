@@ -88,11 +88,12 @@ crates/bf-core          domain types, variable resolution, JSONPath subset (no I
 crates/bf-http          reqwest execution, streamed responses (ADR-005)
 crates/bf-secrets       only crate touching keychain + vault (ADR-004)
 crates/bf-store         workspace JSON files + local SQLite (ADR-004)
+crates/bf-import        importers (Postman collection/environment/globals); no I/O
 crates/bf-app           tokio runtime, commands/events, jobs, cancellation; no egui dependency
 apps/desktop            egui shell (glow), binary `backforge`; view code only
 ```
 
-Later phases add `bf-db` (Phase 2), `bf-bridge` (3), `bf-import` (4). Dependency rules: `docs/architecture/DIRECTORY_STRUCTURE.md`.
+Later phases add `bf-db` (Phase 2) and `bf-bridge` (3); `bf-import` started early with Postman import (OpenAPI/HAR/export in Phase 4). Dependency rules: `docs/architecture/DIRECTORY_STRUCTURE.md`.
 
 ## Code Conventions
 

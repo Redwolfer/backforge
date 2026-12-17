@@ -14,14 +14,22 @@ use crate::state::EventSink;
 
 pub(crate) enum StoreMsg {
     Open(PathBuf),
-    Create { root: PathBuf, name: String },
+    Create {
+        root: PathBuf,
+        name: String,
+    },
     Recent,
     Save(Box<SaveItem>),
+    ImportPostman {
+        path: PathBuf,
+        vault: Option<bf_secrets::VaultHandle>,
+    },
 }
 
 pub(crate) fn spawn(
     sink: EventSink,
     history: Option<Arc<Mutex<LocalDb>>>,
+    rt: tokio::runtime::Handle,
 ) -> std::io::Result<mpsc::Sender<StoreMsg>> {
     let (tx, rx) = mpsc::channel();
     std::thread::Builder::new()
@@ -31,6 +39,7 @@ pub(crate) fn spawn(
                 sink,
                 history,
                 root: None,
+                rt,
             };
             for msg in rx {
                 worker.handle(msg);
@@ -44,6 +53,8 @@ struct Worker {
     history: Option<Arc<Mutex<LocalDb>>>,
     /// The open workspace; saves apply to it.
     root: Option<PathBuf>,
+    /// For vault calls during import (this is a plain thread).
+    rt: tokio::runtime::Handle,
 }
 
 fn now_ms() -> i64 {
@@ -65,6 +76,7 @@ impl Worker {
             }
             StoreMsg::Recent => self.recent(),
             StoreMsg::Save(item) => self.save(*item),
+            StoreMsg::ImportPostman { path, vault } => self.import(&path, vault.as_ref()),
         }
     }
 
@@ -104,6 +116,24 @@ impl Worker {
             None => Vec::new(),
         };
         self.sink.emit(Event::RecentWorkspaces { items });
+    }
+
+    fn import(&mut self, path: &Path, vault: Option<&bf_secrets::VaultHandle>) {
+        let Some(root) = self.root.clone() else {
+            return self.error("Open a workspace before importing".into());
+        };
+        match crate::import::postman(&root, path, vault, &self.rt) {
+            Ok((summary, notes)) => {
+                tracing::info!("postman import written");
+                self.sink.emit(Event::Imported { summary, notes });
+            }
+            Err(message) => {
+                tracing::warn!(error = %message, "postman import failed");
+                self.error(message);
+            }
+        }
+        let result = Workspace::open(&root);
+        self.loaded(root, result);
     }
 
     fn save(&mut self, item: SaveItem) {

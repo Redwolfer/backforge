@@ -6,7 +6,7 @@ Ordered by priority. Milestone context: [M0](../planning/MILESTONES.md). Updated
 - [x] Navicat investigation plan R5-R8: [navicat-investigation-plan.md](../research/navicat-investigation-plan.md) (2026-12-16)
 - [x] Gate G1: user chose scoped REA (2026-12-16)
 - [x] REA X1: Connector/C API usage, see [navicat-connections.md](../research/navicat-connections.md) (2026-12-16)
-- [ ] **User decision:** gate G2 (Navicat hands-on vs open-source clients, EULA 3(l))
+- [x] Gate G2: user chose hands-on Navicat sessions with the general log (2026-12-17)
 - [ ] **User:** load `research-scratch/fixtures/navicat_lab.sql`, create `bf_lab` user, turn on general log to file (plan, "Lab setup")
 - [ ] Navicat Session A: R5.1-R5.4, R6.1-R6.2, plus confirm X1 inferences in the general log
 - [ ] Navicat Session B: R6.3-R6.12
@@ -35,5 +35,8 @@ Ordered by priority. Milestone context: [M0](../planning/MILESTONES.md). Updated
 - [x] M1 step 6: egui desktop shell, workspace/vault commands in `bf-app`, manual check incl. RAM (2026-12-16)
 - [x] M1 step 7: paste cURL; body modes and auth clicked through in the app; `tracing` log file; history pruning at startup (2026-12-17)
 - [x] Commit M1 steps 6-7 (2026-12-17)
-- [ ] Before Phase 2: gate G2 and Navicat sessions A-D (R5-R8), then detail M2
-- [ ] Before the Postman importer (Phase 4): get one throwaway environment + small collection exported by the user as fixtures
+- [ ] Before Phase 2: Navicat sessions A-D (R5-R8), then detail M2
+- [x] Postman import (collection v2.0/v2.1, environment, globals) in `bf-import` + `bf-app` + UI menu; credentials vaulted; 7 + 1 tests (2026-12-17)
+- [ ] **User:** export one throwaway environment + small collection from Postman (no real tokens) to check the importer against a real export; the environment layout is still unverified
+- [ ] Turn the MariaDB general log off while Navicat sessions are paused (`SET GLOBAL general_log = 'OFF';`)
+- [ ] Navicat Session A: first close or disconnect the [PROD] connection and save open query tabs in Navicat

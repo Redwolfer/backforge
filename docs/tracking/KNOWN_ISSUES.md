@@ -34,3 +34,14 @@
 | Ignored options are listed but not mapped (`--http2`, `--proxy`, `-o`, certificates, `--cookie-jar`) | Their effect is missing from the request | The status bar names them after import |
 | `-b` with a file name (not `a=b`) is ignored | Cookies from a file are not loaded | Paste the cookie value with `-b 'name=value'` |
 | A token in a custom header (for example `X-Api-Key`) stays a header, in plain text | Saving writes it to the request file | Move it to Auth (API key) and "Store in vault", or use a secret `{{variable}}`. Only auth fields are blocked from plain-text saves |
+
+### Postman import (`bf-import`)
+
+| Limitation | Effect | Workaround / plan |
+|---|---|---|
+| Built from the public v2.1 schema and hand-written fixtures; not yet checked against a real export | Fields Postman writes outside the schema may be missed; the environment layout is unverified | Check with a throwaway export from the user (TODO) |
+| Auth types other than none/basic/bearer/API key (OAuth2, digest, AWS, NTLM, ...) | Those requests import with no auth; a note says so | Add types on demand (OAuth2 is P1) |
+| Scripts, saved examples, `protocolProfileBehavior` | Kept in the request file (`extensions`) but not run | Phase 4 scripting |
+| A form field with several files keeps the first | Other files are dropped (noted) | Rare; split the field |
+| Query values are imported as Postman stores them | Values Postman kept percent-encoded are encoded again on send | Same as the general query-encoding issue above |
+| Import needs an open workspace, and an unlocked vault when the file has literal credentials | Refused with a message instead of writing secrets to disk | Unlock or set up the vault, then import again |

@@ -15,6 +15,7 @@ publish = false
 bf-app = { path = "crates/bf-app" }
 bf-core = { path = "crates/bf-core" }
 bf-http = { path = "crates/bf-http" }
+bf-import = { path = "crates/bf-import" }
 bf-secrets = { path = "crates/bf-secrets" }
 bf-store = { path = "crates/bf-store" }
 

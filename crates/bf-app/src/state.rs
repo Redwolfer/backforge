@@ -93,9 +93,10 @@ impl State {
         sink: EventSink,
         tx: mpsc::UnboundedSender<Msg>,
         services: crate::Services,
+        rt: tokio::runtime::Handle,
     ) -> std::io::Result<Self> {
         let history = services.history.map(|db| Arc::new(Mutex::new(db)));
-        let store = crate::store::spawn(sink.clone(), history.clone())?;
+        let store = crate::store::spawn(sink.clone(), history.clone(), rt)?;
         Ok(Self {
             sink,
             tx,
@@ -182,6 +183,10 @@ impl State {
             }
             Msg::Command(Command::LoadRecentWorkspaces) => self.store(StoreMsg::Recent),
             Msg::Command(Command::Save(item)) => self.store(StoreMsg::Save(item)),
+            Msg::Command(Command::ImportPostman(path)) => self.store(StoreMsg::ImportPostman {
+                path,
+                vault: self.vault.clone(),
+            }),
             Msg::Command(Command::UnlockVault { password, create }) => {
                 self.unlock_vault(password, create);
             }

@@ -1,6 +1,6 @@
 # Navicat Investigation Plan (R5-R8)
 
-> Status: planned 2026-12-16. G1 decided (scoped go); **G2 still open**. Target: Navicat Premium Lite 18.0.8 against local MariaDB 10.11.19 (XAMPP, `C:\xampp\mysql`, port 3306). MySQL/MariaDB behavior only; findings describe the Lite edition only.
+> Status: planned 2026-12-16. G1 decided (scoped go); **G2 decided 2026-12-17: hands-on Navicat sessions with general-log observation**. Target: Navicat Premium Lite 18.0.8 against local MariaDB 10.11.19 (XAMPP, `C:\xampp\mysql`, port 3306). MySQL/MariaDB behavior only; findings describe the Lite edition only.
 
 Purpose: learn behavior and SQL patterns to design Backforge's own DB client. Not a goal: cloning the UI, copying code, assets, wording, or branding.
 
@@ -9,7 +9,7 @@ Purpose: learn behavior and SQL patterns to design Backforge's own DB client. No
 | Gate | Question | Recommendation | Status |
 |---|---|---|---|
 | G1 | REA on Navicat binaries (`navicat.exe`, bundled DLLs)? | Claude recommended no-go (EULA 3(b), see [navicat-eula-review.md](navicat-eula-review.md)). | **User decided 2026-12-16: go, limited to features Backforge needs**, after being told the 3(b) risk. Scope: see "REA scope" below. |
-| G2 | Hands-on and general-log observation of Navicat, given EULA 3(l)? | User decision. If no: run the same scenarios against the fallback clients (column F). | waiting for user |
+| G2 | Hands-on and general-log observation of Navicat, given EULA 3(l)? | User decision. If no: run the same scenarios against the fallback clients (column F). | **User decided 2026-12-17: go (hands-on Navicat + general log)**, knowing the 3(l) risk in [navicat-eula-review.md](navicat-eula-review.md). Same never-list as G1; findings stay behavior summaries, no Navicat UI copies, wording, or performance numbers. |
 | G3 | Study the structure of an exported `.ncx` connection file? | Only if Backforge decides to offer "import connections from Navicat". Passwords excluded at export; never decode a password field. | deferred |
 
 ## Methods

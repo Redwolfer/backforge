@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 bf-core.workspace = true
 bf-http.workspace = true
+bf-import.workspace = true
 bf-secrets.workspace = true
 bf-store.workspace = true
 thiserror.workspace = true

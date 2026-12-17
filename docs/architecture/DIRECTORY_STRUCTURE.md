@@ -34,5 +34,5 @@ backforge/
 
 - `docs/` is committed. `research-scratch/` is **not** committed (large, may contain proprietary material). Do not confuse it with `docs/research/`, which holds distilled, committed findings.
 - Core crates must not depend on `apps/desktop` or egui. Dependency direction: `apps/desktop` -> `bf-app` -> `bf-bridge` -> `bf-http` / `bf-db` -> `bf-core`. `bf-store`, `bf-secrets`, `bf-import` sit beside them and are used by `bf-app`.
-- Phase 1 creates: `bf-core`, `bf-http`, `bf-secrets`, `bf-store`, `bf-app`, `apps/desktop`. Phase 2 adds `bf-db`; Phase 3 `bf-bridge`; Phase 4 `bf-import` (a small cURL parser may start in Phase 1).
+- Phase 1 creates: `bf-core`, `bf-http`, `bf-secrets`, `bf-store`, `bf-app`, `apps/desktop`. Phase 2 adds `bf-db`; Phase 3 `bf-bridge`; Phase 4 `bf-import` (started 2026-12-17 with Postman import; the cURL parser lives in `bf-core::curl`).
 - Phase 0 creates only `docs/` and `research-scratch/`.

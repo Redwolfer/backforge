@@ -6,6 +6,7 @@
 //! request lifecycle).
 
 mod command;
+mod import;
 mod job;
 mod state;
 mod store;
@@ -135,7 +136,7 @@ impl Backend {
             tx: event_tx,
             repaint: repaint.clone(),
         };
-        let state = state::State::new(sink, tx.clone(), services)?;
+        let state = state::State::new(sink, tx.clone(), services, runtime.handle().clone())?;
         runtime.spawn(state::run(state, rx));
         Ok(Self {
             runtime,
